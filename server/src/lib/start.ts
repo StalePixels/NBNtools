@@ -3,8 +3,19 @@ import { loadConfig, type Config } from './Config.js';
 import { log, logError, logWarn } from './Logger.js';
 import { Session, type ServerClass } from './Session.js';
 
+export type AddressAction = 'allow' | 'deny' | null;
+
+// Optional rules for client addresses. A program with no rules leaves them out.
+export interface AddressAccess {
+  // Asked once for each connection: 'allow' skips MAXPERIP, 'deny' closes the
+  //    connection at once, and null is the normal limits.
+  action?(address: string): AddressAction;
+  // Told of each connection that a limit refuses. Not of a denied one.
+  refused?(address: string, limit: 'MAXCONNS' | 'MAXPERIP'): void;
+}
+
 // With no config, the settings come from the NBN_ environment variables.
-export const startServer = (ServerType: ServerClass, config: Config = loadConfig()): net.Server => {
+export const startServer = (ServerType: ServerClass, config: Config = loadConfig(), access: AddressAccess = {}): net.Server => {
   const perAddress = new Map<string, number>();
   let open = 0;
 
@@ -39,9 +50,16 @@ export const startServer = (ServerType: ServerClass, config: Config = loadConfig
       // Connection Listener
       .on('connection', socket => {
         const address = socket.remoteAddress ?? '';
+        const action = access.action?.(address) ?? null;
+        if (action === 'deny') {
+          socket.destroy();
+          return;
+        }
         const mine = perAddress.get(address) ?? 0;
-        if (open >= config.MAXCONNS || mine >= config.MAXPERIP) {
+        const full = open >= config.MAXCONNS;
+        if (full || (mine >= config.MAXPERIP && action !== 'allow')) {
           logWarn(`Refused ${address}: ${open} open, ${mine} from this address`);
+          access.refused?.(address, full ? 'MAXCONNS' : 'MAXPERIP');
           socket.destroy();
           return;
         }

@@ -39,6 +39,8 @@ NBN_PORT=48128
 
 A program that uses the library can give `startServer()` a `Config` of its own. With no `Config`, `startServer()` reads the environment variables.
 
+`startServer()` takes an optional third argument, an `AddressAccess`, with rules for client addresses. `action(address)` returns `'allow'` to skip `NBN_MAXPERIP` for that address, `'deny'` to close the connection at once, or `null` for the normal limits. `NBN_MAXCONNS` applies to allowed addresses too. `refused(address, limit)` is called for each connection that `MAXCONNS` or `MAXPERIP` refuses.
+
 The server logs with [pino](https://getpino.io). It writes one JSON object per line to standard output, with `time` in milliseconds since 1970, `level` (30 is info, 40 warn, 50 error) and the message in `msg`. To read the log as text, pipe it through pino-pretty: `npm start | npx pino-pretty`.
 
 A program that uses the library logs with `log()` at info, `logWarn()` and `logError()`. They take the same arguments as `console.log`. `logger` is the pino logger itself, for example to change `logger.level`. `addLogListener(listener)` gives the listener each JSON line, without the newline, and returns a function that removes the listener.
