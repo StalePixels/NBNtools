@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
+import { closeWith, Server, type Answer, type Session } from '../build/index.js';
 import { quiet, setup } from './helpers.ts';
 
 before(quiet);
@@ -106,4 +107,30 @@ void test('17 waiting lines end the session with BadCommand_ERROR', async (t) =>
     const { client } = await setup(t);
     client.write('!\n'.repeat(17));
     assert.equal(await client.readToClose(), 'BadCommand_ERROR\r\n');
+});
+
+void test('the base Server answers DISCO with its own commands', async (t) => {
+    const { client } = await setup(t, {}, { serverClass: Server });
+    const answer = '!\r\nGET DIR CD BLOCKSIZE QUIT DISCO\r\n';
+    client.command('DISCO');
+    assert.equal(await client.readText(answer.length), answer);
+});
+
+void test('DISCO names a registered command, and not one that is not registered', async (t) => {
+    class MyServer extends Server {
+        constructor(session: Session) {
+            super(session);
+            this.register(['HELLO']);
+        }
+
+        public override async command(cmd: string, params: readonly string[]): Promise<Answer> {
+            return cmd === 'HELLO' || cmd === 'SECRET' ? closeWith(cmd) : super.command(cmd, params);
+        }
+    }
+    const { client } = await setup(t, {}, { serverClass: MyServer });
+    const answer = '!\r\nGET DIR CD BLOCKSIZE QUIT DISCO HELLO\r\n';
+    client.command('DISCO');
+    assert.equal(await client.readText(answer.length), answer);
+    client.command('SECRET');
+    assert.equal(await client.readToClose(), 'SECRET\r\n');
 });

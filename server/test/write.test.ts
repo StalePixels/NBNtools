@@ -249,10 +249,3 @@ void test('DISCO leaves out PUT and MKDIR when the shared folder is read-only', 
     client.command('DISCO');
     assert.equal(await client.readText(answer.length), answer);
 });
-
-void test('the base Server has no DISCO: it answers BadCommand_ERROR and keeps the session', async (t) => {
-    const { client } = await setup(t, {}, { serverClass: Server });
-    client.command('DISCO');
-    assert.equal(await client.readText(18), 'BadCommand_ERROR\r\n');
-    assert.ok(!client.isClosed());
-});

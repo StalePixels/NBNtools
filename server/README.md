@@ -91,7 +91,7 @@ Each answer is `!\r\n` or `<\r\n`, so a client can read it with `NBN_GetStatus()
 During a `PUT`, the data goes to a file named `.nbn-<id>.part` in the same folder. After the last block, the server renames it to `<name>`. When a session ends before that, the server deletes the `.part` file, and a file that already had that name keeps its contents. If the server itself stops during a `PUT`, the `.part` file can stay behind, and you can delete it.
 
 ## Finding the commands of a server
-`DISCO` tells a client which commands it can use. PersonalServer answers `!\r\n`, then one line with the names, separated by spaces:
+`DISCO` tells a client which commands it can use. The answer is `!\r\n`, then one line with the names, separated by spaces. This is the answer of PersonalServer:
 
 ```
 !
@@ -99,10 +99,9 @@ GET DIR CD BLOCKSIZE QUIT DISCO PUT MKDIR
 ```
 
 - Look for the names you need, and ignore the ones you do not know. The order can change, and later versions can add names.
-- `PUT` and `MKDIR` are in the line only when the server can write in the shared folder.
-- `BadCommand_ERROR` means that the server does not know `DISCO`. That is the answer of a `Server` without it, such as the CDN, and of PersonalServer before 2.1.0, which can write. So it does not mean that the server is read-only: try the command you need. This answer counts as one of the three unknown commands that end a session.
-
-A subclass that adds commands overrides `commands()` to add their names.
+- PersonalServer names `PUT` and `MKDIR` only when it can write in the shared folder.
+- A server can have commands that it does not name.
+- `BadCommand_ERROR` means that the server is older than `DISCO`, which came in 2.1.0. PersonalServer 2.0 gives this answer and can write, so try the command you need. This answer counts as one of the three unknown commands that end a session.
 
 ## Writing a server
 A server is a subclass of `Server`, started with `startServer(MyServer)`. `Server` is read-only. A subclass of `PersonalServer` gets `PUT` and `MKDIR`, so any client that can reach it can write. A server on the internet, such as the CDN, must extend `Server`.
@@ -138,6 +137,17 @@ export class MyServer extends Server {
     }
 }
 ```
+
+To name your command in the answer to `DISCO`, register it in the constructor:
+
+```ts
+constructor(session: Session) {
+    super(session);
+    this.register(["HELLO"]);
+}
+```
+
+This is optional. A command that is not registered works, but `DISCO` does not name it. `register()` takes an optional second argument, a function that returns `Promise<boolean>`. `DISCO` calls it each time, and names the commands only when the answer is `true`.
 
 Rules:
 - A handler never writes to the socket. The session writes the answer, and the next line waits until it is written.

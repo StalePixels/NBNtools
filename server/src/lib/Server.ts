@@ -53,6 +53,7 @@ export class Server {
     protected state: string;
     protected totalBlocks!: number;
     private badCommands = 0;
+    private registered: { names: readonly string[]; available: () => Promise<boolean> }[] = [];
 
     constructor(session: Session) {
         this.session = session;
@@ -61,6 +62,7 @@ export class Server {
         this.preferredDirSize = DEFAULT_DIR_SIZE;
         this.checksumBase = DEFAULT_CHECKSUM;
         this.currentWorkingDirectory = '/'
+        this.register(['GET', 'DIR', 'CD', 'BLOCKSIZE', 'QUIT', 'DISCO']);
 
         log(`PersonalServer created for ${this.session.socket.remoteAddress}:${this.session.socket.remotePort}` );
     }
@@ -78,6 +80,8 @@ export class Server {
                 return this.changeDir(params.join(' '));
             case "BLOCKSIZE":
                 return this.setBlockSize(params[0]);
+            case "DISCO":
+                return this.listCommands();
             case "QUIT":
                 return closeWith("OK");
             case "!":
@@ -90,6 +94,22 @@ export class Server {
             default:
                 return this.badCommand();
         }
+    }
+
+    // Adds commands to the answer to DISCO, each time `available` is true. It is
+    //    optional: a command that is not registered works, and DISCO does not name it.
+    protected register(names: readonly string[], available: () => Promise<boolean> = async () => true): void {
+        this.registered.push({ names, available });
+    }
+
+    protected async listCommands(): Promise<Answer> {
+        const names: string[] = [];
+        for (const entry of this.registered) {
+            if (await entry.available()) {
+                names.push(...entry.names);
+            }
+        }
+        return { bytes: new TextEncoder().encode(`!\r\n${names.join(' ')}\r\n`) };
     }
 
     // An unknown or malformed command. The session stays open for a typo, and
