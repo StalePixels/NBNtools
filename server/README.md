@@ -16,6 +16,28 @@ Requires Node.js 24.
 
 Run `npm install` (which also builds), then `npm start`.
 
+## Docker
+The image runs PersonalServer with no window, for example on a home server. It needs no display and no Node.js. Like the desktop app, it lets the Next read and write the shared folder.
+
+```yaml
+# compose.yaml
+services:
+  personalserver:
+    image: ghcr.io/stalepixels/nbn-personalserver:latest
+    restart: unless-stopped
+    user: "1000:1000"
+    ports:
+      - "48128:48128"
+    volumes:
+      - /srv/next:/share
+```
+
+`/srv/next` is the folder to share. Make it before the first start, or Docker makes it as root and the Next cannot write in it. `user` is the user and group that own the folder: `id -u` and `id -g` show yours. New files belong to that user, and so does each file that the Next replaces. When Samba shares the same folder, use the same user for both.
+
+The settings below work as `environment` lines. Keep `NBN_FILEPATH` as it is, `/share`. To use another port, change only the first number in `ports`.
+
+To build the image yourself, run `docker build -t nbn-personalserver .` in this folder.
+
 ## Settings
 Settings come from environment variables, or from a `.env` file in the folder you start the server from. An environment variable that is set wins over the same name in `.env`.
 
