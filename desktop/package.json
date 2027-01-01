@@ -19,17 +19,22 @@
     "build": "npm run server && npm run bundle",
     "typecheck": "npm run server && tsc -p tsconfig.json",
     "test": "npm run server && node --test 'test/*.test.ts'",
-    "dist:mac": "npm run build && electron-builder --mac",
-    "dist:win": "npm run build && electron-builder --win",
-    "dist:linux": "npm run build && electron-builder --linux",
-    "dist": "npm run build && electron-builder --mac --win --linux"
+    "dist:mac": "npm run build && APPLE_KEYCHAIN_PROFILE=${APPLE_KEYCHAIN_PROFILE:-d3-code} electron-builder --mac --publish never && node sign-update.mjs",
+    "dist:win": "npm run build && electron-builder --win --publish never && node sign-update.mjs",
+    "dist:linux": "npm run build && electron-builder --linux --publish never && node sign-update.mjs",
+    "dist": "npm run build && APPLE_KEYCHAIN_PROFILE=${APPLE_KEYCHAIN_PROFILE:-d3-code} electron-builder --mac --win --linux --publish never && node sign-update.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
-    "electron": "^45.4.1",
+    "@types/semver": "^7.8.0",
+    "bootstrap": "^5.3.9",
+    "electron": "^45.8.3",
     "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
     "esbuild": "^0.28.2",
+    "js-yaml": "^4.3.3",
     "nbn-server": "file:../server",
+    "sass": "^1.109.0",
     "typescript": "^7.0.2"
   },
   "build": {
@@ -52,13 +57,18 @@
           "arch": [
             "universal"
           ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
         }
       ],
       "category": "public.app-category.utilities",
       "icon": "assets/icon.png",
-      "identity": "-",
-      "hardenedRuntime": false,
-      "notarize": false
+      "hardenedRuntime": true,
+      "notarize": true
     },
     "dmg": {
       "writeUpdateInfo": false
@@ -92,6 +102,9 @@
       "category": "Network",
       "syncDesktopName": true
     },
-    "publish": null
+    "publish": {
+      "provider": "generic",
+      "url": "https://nbn.zx.immo/personalserver/"
+    }
   }
 }

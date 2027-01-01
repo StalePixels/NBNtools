@@ -55,3 +55,24 @@ export function saveSettings(dir: string, settings: Settings): void {
     fs.writeFileSync(temp, JSON.stringify(cleanSettings(settings), null, 2) + '\n');
     fs.renameSync(temp, file);
 }
+
+// A file that says the server was running when the app restarted to update.
+const RESUME_FILE = 'start-server';
+
+export function setResume(dir: string): void {
+    try {
+        fs.writeFileSync(path.join(dir, RESUME_FILE), '');
+    } catch {
+        // The update goes on, and the user starts the server.
+    }
+}
+
+// True once after setResume(): it removes the file.
+export function takeResume(dir: string): boolean {
+    try {
+        fs.unlinkSync(path.join(dir, RESUME_FILE));
+        return true;
+    } catch {
+        return false;
+    }
+}

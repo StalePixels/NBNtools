@@ -1,56 +1,87 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="stale-pixels" data-mode="auto">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:">
   <title>NBN PersonalServer</title>
+  <link id="theme-css" rel="stylesheet" href="themes/stale-pixels/theme.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <section>
-      <h2>Shared folder</h2>
-      <p class="help">The Next can read and write files in this folder, and in the folders inside it.</p>
-      <div class="row">
-        <span id="folder" class="value">No folder chosen</span>
-        <button id="choose" type="button">Choose folder</button>
+  <main class="d-flex flex-column gap-3 p-3">
+    <div id="updateBar" class="alert alert-info py-2 mb-0" role="status" hidden>
+      <div class="d-flex align-items-center gap-3">
+        <span id="updateText"></span>
+        <button id="update" type="button" class="btn btn-sm btn-primary ms-auto text-nowrap">Restart to update</button>
       </div>
-      <p id="folderError" class="error" hidden></p>
-    </section>
+    </div>
 
-    <section>
-      <h2>Server</h2>
-      <div class="row">
-        <span id="state" class="state stopped">Stopped</span>
-        <button id="toggle" type="button">Start</button>
+    <section class="card">
+      <h2 class="card-header">Server</h2>
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+          <span id="state" class="badge fs-6 text-bg-secondary">Stopped</span>
+          <button id="toggle" type="button" class="btn btn-primary ms-auto">Start</button>
+        </div>
+        <p id="folderNeeded" class="alert alert-secondary py-2 mt-3 mb-0" hidden>Choose a folder to share before you start the server.</p>
+        <p id="serverError" class="alert alert-danger py-2 mt-3 mb-0" hidden></p>
+        <hr>
+        <div class="d-flex align-items-center gap-3">
+          <div class="flex-fill">
+            <div class="form-label mb-0">Shared folder</div>
+            <div id="folder" class="fw-semibold text-break">No folder chosen</div>
+          </div>
+          <button id="choose" type="button" class="btn btn-secondary text-nowrap">Choose folder</button>
+        </div>
+        <p id="folderError" class="alert alert-danger py-2 mt-3 mb-0" hidden></p>
+        <p class="form-text mb-0">The Next can read and write files in this folder, and in the folders inside it.</p>
       </div>
-      <p id="serverError" class="error" hidden></p>
     </section>
 
-    <section>
-      <h2>Address for the Next</h2>
-      <p class="help">On the Next, type one of these addresses as the server, and this port. The name after each address is the network connection it belongs to.</p>
-      <ul id="addresses"></ul>
-      <p class="row"><span>Port</span><span id="portShown" class="value"></span></p>
-    </section>
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <section class="card h-100">
+          <h2 class="card-header">Address</h2>
+          <div class="card-body">
+            <ul id="addresses" class="list-unstyled mb-2"></ul>
+            <div class="d-flex align-items-center gap-2">
+              <label for="port">Port</label>
+              <input id="port" type="number" class="form-control form-control-sm" min="1" max="65535" step="1">
+            </div>
+            <p id="portError" class="alert alert-danger py-2 mt-3 mb-0" hidden></p>
+            <p class="form-text mb-0">Type one of these addresses on the Next. The name below each one is its network connection.</p>
+          </div>
+        </section>
+      </div>
+      <div class="col-sm-6">
+        <section class="card h-100">
+          <h2 class="card-header">Settings</h2>
+          <div class="card-body">
+            <div class="form-check form-switch">
+              <input id="showDots" type="checkbox" role="switch" class="form-check-input">
+              <label for="showDots" class="form-check-label">Show names that start with "."</label>
+            </div>
+            <fieldset class="mt-3">
+              <legend class="fs-6 mb-1">When I close this window</legend>
+              <div class="form-check">
+                <input id="closeQuit" type="radio" name="closeAction" value="quit" class="form-check-input">
+                <label for="closeQuit" class="form-check-label">Quit the app</label>
+              </div>
+              <div class="form-check">
+                <input id="closeTray" type="radio" name="closeAction" value="tray" class="form-check-input">
+                <label for="closeTray" class="form-check-label">Keep the server running</label>
+              </div>
+            </fieldset>
+            <p id="runningNote" class="form-text mb-0" hidden>Stop the server to change the folder, the port or the "." setting.</p>
+            <p id="settingsError" class="alert alert-danger py-2 mt-3 mb-0" hidden></p>
+          </div>
+        </section>
+      </div>
+    </div>
 
-    <section>
-      <h2>Settings</h2>
-      <p id="runningNote" class="help" hidden>Stop the server to change the port or the dot setting.</p>
-      <label class="row">Port <input id="port" type="number" min="1" max="65535" step="1"></label>
-      <p id="portError" class="error" hidden></p>
-      <label class="row"><input id="showDots" type="checkbox"> Show files and folders with names that start with "."</label>
-      <fieldset>
-        <legend>When I close this window</legend>
-        <label><input type="radio" name="closeAction" value="quit"> Quit the app. This stops the server.</label>
-        <label><input type="radio" name="closeAction" value="tray"> <span id="trayLabel">Keep the server running, with an icon in the tray</span></label>
-      </fieldset>
-      <p id="settingsError" class="error" hidden></p>
-    </section>
-
-    <section class="grow">
-      <h2>Log</h2>
-      <pre id="log"></pre>
+    <section id="logCard" class="card">
+      <h2 class="card-header">Log</h2>
+      <pre id="log" class="card-body p-2 mb-0"></pre>
     </section>
   </main>
   <script src="renderer.js"></script>

@@ -17,10 +17,7 @@ Use it on your home network only. Anyone who can reach your computer on the netw
 
 1. Download `NBN-PersonalServer-<version>-mac-universal.dmg`. The same file works on Apple silicon and Intel Macs.
 2. Double-click the `.dmg` file, then drag **NBN PersonalServer** into the **Applications** folder.
-3. Open **NBN PersonalServer** from Applications. The first time, macOS says it cannot check the app for malicious software, because the app is not signed. Click **Done**.
-4. Open **System Settings**, then **Privacy & Security**. Scroll down to the message about NBN PersonalServer and click **Open Anyway**. macOS asks again: click **Open Anyway**, then type your password and click **OK**.
-
-After this, the app opens like any other app.
+3. Open **NBN PersonalServer** from Applications. The first time, macOS says the app was downloaded from the Internet. Click **Open**.
 
 ## Install on Linux
 
@@ -54,7 +51,7 @@ When the server cannot start, the window says why. The usual reason is that anot
 
 ### The address to type on the Next
 
-Under **Address for the Next**, the window lists this computer's addresses on your network, such as `192.168.1.20`. The name after each address is the network connection it belongs to, such as `Wi-Fi` or `Ethernet` on Windows, or `en0` on a Mac. Use the address of the connection your computer uses for your home network. When there are several and you are not sure, try each one.
+Under **Address**, the window lists this computer's addresses on your network, such as `192.168.1.20`. The name below each address is the network connection it belongs to, such as `Wi-Fi` or `Ethernet` on Windows, or `en0` on a Mac. Use the address of the connection your computer uses for your home network. When there are several and you are not sure, try each one.
 
 On the Next, give the address with `-s`:
 
@@ -72,10 +69,10 @@ The Next uses port 48128 unless you give another one. When you change the port i
 ### Settings
 
 - **Port.** The network port the server uses. The default is 48128.
-- **Show files and folders with names that start with ".".** When this is off, folder listings on the Next leave out such names.
-- **When I close this window.** Choose **Quit the app** to stop the server when you close the window. Choose **Keep the server running** to keep it running with an icon in the Windows tray, the macOS menu bar or the Linux tray. The icon's menu opens the window again, or quits the app. On Windows, click the icon to open the window, and right-click it for the menu.
+- **Show names that start with ".".** When this is off, folder listings on the Next leave out such names.
+- **When I close this window.** Choose **Quit the app** to stop the server too. Choose **Keep the server running** to keep it running with an icon in the Windows tray, the macOS menu bar or the Linux tray. The icon's menu opens the window again, or quits the app. On Windows, click the icon to open the window, and right-click it for the menu.
 
-To change the folder, the port or the dot setting, stop the server first.
+To change the folder, the port or the "." setting, stop the server first.
 
 Some Linux desktops, such as GNOME, show tray icons only with an extension such as AppIndicator. Without a tray, choose **Quit the app**, or the app keeps running with no window and no icon.
 
@@ -88,6 +85,12 @@ The app saves the settings and uses them the next time it starts. They are in a 
 ### The log
 
 The bottom of the window shows the server's log: each connection, and each command the Next sends. Each line starts with the time and the level: `INFO`, `WARN` or `ERROR`. When something does not work, the log shows what the server saw.
+
+### Updates
+
+The app looks for a new version when it starts and once a day, and downloads it. Then the window shows **Restart to update**. Click it to install the new version at once. This stops the server, and the new version starts it again if it was running. If you do not click it, the new version is installed when you quit the app.
+
+On Linux, this works only for the AppImage file, and only when the app can write to the folder that holds it.
 
 ## For developers
 
@@ -104,10 +107,18 @@ npm run dist:linux # dist/NBN-PersonalServer-<version>-linux-x86_64.AppImage
 npm run dist       # every package
 ```
 
-Every package builds on a Mac. The packages are not signed: the macOS app has an ad-hoc signature only, and the Windows files have none. The electron-builder settings are in the `build` section of `package.json`.
+Every package builds on a Mac. The Windows files are not signed.
 
-`npm run build` bundles the app into `build/` with esbuild (`bundle.mjs`): the main process and the server library in `main.cjs`, the preload script, and the window's files from `src/renderer/`. The packages need no `node_modules` at run time.
+`dist:mac` and `dist` sign the macOS app with the Developer ID Application identity in the keychain. Then Apple notarises it, which needs a network connection. The login for that is a `notarytool` keychain profile, `d3-code` unless `APPLE_KEYCHAIN_PROFILE` names another one. To make a profile, run `xcrun notarytool store-credentials`.
 
-The tests use Node's test runner and open no window. They cover the settings file, the address list, and starting and stopping the server in `src/core/`.
+The app reads its updates from `https://nbn.zx.immo/personalserver/`: `latest-mac.yml`, `latest.yml` for Windows and `latest-linux.yml`, which name the newest version and its files. The `dist` scripts make these files in `dist/`, and `sign-update.mjs` signs them with the private key in the PEM file that `NBN_UPDATE_KEY` names. The app downloads nothing without a valid signature (`src/core/updatesig.ts`). With no `NBN_UPDATE_KEY`, the packages work, but cannot go out as an update. macOS updates use the `.zip` file, not the `.dmg`. An update needs a higher `version` in `package.json`.
+
+The electron-builder settings are in the `build` section of `package.json`.
+
+`npm run build` bundles the app into `build/` with esbuild (`bundle.mjs`): the main process and the server library in `main.cjs`, the preload script, the window's files from `src/renderer/`, and the themes. The packages need no `node_modules` at run time.
+
+The tests use Node's test runner and open no window. They cover the settings file, the address list, and starting and stopping the server, and the signature of updates, in `src/core/`.
+
+The window uses Bootstrap 5. Each folder in `src/themes/` is a theme, with a `theme.scss` that compiles to one stylesheet with Bootstrap in it. The window loads it from the link `theme-css`, and `<html>` has the theme in `data-theme`, its mode in `data-mode` and Bootstrap's colour mode in `data-bs-theme`, as on the SPUN website. `src/renderer/style.css` has the window's layout, which is the same in every theme.
 
 `assets/` holds the icons. The PNG files are drawn from the SVG files next to them, with `rsvg-convert`.

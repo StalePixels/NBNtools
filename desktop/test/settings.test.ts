@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { cleanSettings, defaultSettings, loadSettings, saveSettings } from '../src/core/settings.ts';
+import { cleanSettings, defaultSettings, loadSettings, saveSettings, setResume, takeResume } from '../src/core/settings.ts';
 
 function tempDir(t: { after(fn: () => void): void }): string {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nbn-desktop-'));
@@ -36,4 +36,12 @@ test('settings with wrong values get the defaults for those values', () => {
     assert.deepEqual(cleanSettings({ port: 12.5 }), defaultSettings);
     assert.deepEqual(cleanSettings(null), defaultSettings);
     assert.equal(cleanSettings({ port: 65535 }).port, 65535);
+});
+
+test('the server starts again once after setResume', (t) => {
+    const dir = tempDir(t);
+    assert.equal(takeResume(dir), false);
+    setResume(dir);
+    assert.equal(takeResume(dir), true);
+    assert.equal(takeResume(dir), false);
 });

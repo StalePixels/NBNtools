@@ -9,21 +9,32 @@ interface State {
     status: ServerStatus;
     addresses: NetAddress[];
     log: string[];
+    updateReady: string;
 }
 
 interface Bridge {
-    platform: string;
     getState(): Promise<State>;
     getAddresses(): Promise<NetAddress[]>;
     chooseFolder(): Promise<Settings>;
     setSettings(changes: Partial<Settings>): Promise<Settings>;
     start(): Promise<ServerStatus>;
     stop(): Promise<void>;
+    installUpdate(): Promise<void>;
     on(channel: 'log', listener: (line: string) => void): void;
     on(channel: 'status', listener: (status: ServerStatus) => void): void;
     on(channel: 'settings', listener: (settings: Settings) => void): void;
     on(channel: 'settingsError', listener: (error: string) => void): void;
+    on(channel: 'updateReady', listener: (version: string) => void): void;
 }
+
+// data-mode "auto" follows the system's light or dark setting. Themes and modes
+//    are marked on <html>, and loaded, as on the SPUN website.
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+function applyColourMode(): void {
+    document.documentElement.dataset.bsTheme = systemDark.matches ? 'dark' : 'light';
+}
+systemDark.addEventListener('change', applyColourMode);
+applyColourMode();
 
 const nbn = (window as unknown as { nbn: Bridge }).nbn;
 const LOG_LINES = 1000;
@@ -36,19 +47,21 @@ function element<T extends HTMLElement>(id: string): T {
     return found as T;
 }
 
+const updateBar = element<HTMLDivElement>('updateBar');
+const updateText = element<HTMLSpanElement>('updateText');
+const updateButton = element<HTMLButtonElement>('update');
 const folderText = element<HTMLSpanElement>('folder');
 const folderError = element<HTMLParagraphElement>('folderError');
 const chooseButton = element<HTMLButtonElement>('choose');
 const stateText = element<HTMLSpanElement>('state');
 const toggleButton = element<HTMLButtonElement>('toggle');
+const folderNeeded = element<HTMLParagraphElement>('folderNeeded');
 const serverError = element<HTMLParagraphElement>('serverError');
 const addressList = element<HTMLUListElement>('addresses');
-const portShown = element<HTMLSpanElement>('portShown');
 const runningNote = element<HTMLParagraphElement>('runningNote');
 const portInput = element<HTMLInputElement>('port');
 const portError = element<HTMLParagraphElement>('portError');
 const showDotsInput = element<HTMLInputElement>('showDots');
-const trayLabel = element<HTMLSpanElement>('trayLabel');
 const settingsError = element<HTMLParagraphElement>('settingsError');
 const logView = element<HTMLPreElement>('log');
 const closeInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="closeAction"]'));
@@ -70,7 +83,6 @@ function showSettings(): void {
     if (document.activeElement !== portInput) {
         portInput.value = String(settings.port);
     }
-    portShown.textContent = String(status.running && status.port !== undefined ? status.port : settings.port);
     showDotsInput.checked = settings.showDots;
     for (const input of closeInputs) {
         input.checked = input.value === settings.closeAction;
@@ -83,18 +95,20 @@ function showControls(): void {
         return;
     }
     stateText.textContent = status.running ? 'Running' : 'Stopped';
-    stateText.className = status.running ? 'state running' : 'state stopped';
+    stateText.className = `badge fs-6 ${status.running ? 'text-bg-success' : 'text-bg-secondary'}`;
     toggleButton.textContent = status.running ? 'Stop' : 'Start';
     toggleButton.disabled = busy || (!status.running && settings.folder === '');
     chooseButton.disabled = busy || status.running;
     portInput.disabled = busy || status.running;
     showDotsInput.disabled = busy || status.running;
     runningNote.hidden = !status.running;
-    if (settings.folder === '' && !status.running) {
-        showError(serverError, 'Choose a folder to share before you start the server.');
-    } else {
-        showError(serverError, status.error ?? '');
-    }
+    folderNeeded.hidden = settings.folder !== '' || status.running;
+    showError(serverError, status.error ?? '');
+}
+
+function showUpdate(version: string): void {
+    updateText.textContent = `Version ${version} is ready`;
+    updateBar.hidden = version === '';
 }
 
 function showAddresses(addresses: NetAddress[]): void {
@@ -107,10 +121,13 @@ function showAddresses(addresses: NetAddress[]): void {
     }
     for (const { name, address } of addresses) {
         const item = document.createElement('li');
-        const label = document.createElement('span');
-        label.className = 'interface';
-        label.textContent = `  (${name})`;
-        item.append(address, label);
+        const value = document.createElement('div');
+        value.className = 'address';
+        value.textContent = address;
+        const label = document.createElement('div');
+        label.className = 'form-text mt-0';
+        label.textContent = name;
+        item.append(value, label);
         addressList.append(item);
     }
 }
@@ -191,17 +208,20 @@ nbn.on('settings', (next) => {
     settings = next;
     showSettings();
 });
-nbn.on('settingsError', (error) => showError(settingsError, error));
+updateButton.addEventListener('click', () => {
+    updateButton.disabled = true;
+    void nbn.installUpdate();
+});
 
-trayLabel.textContent = nbn.platform === 'darwin'
-    ? 'Keep the server running, with an icon in the menu bar'
-    : 'Keep the server running, with an icon in the tray';
+nbn.on('updateReady', showUpdate);
+nbn.on('settingsError', (error) => showError(settingsError, error));
 
 void nbn.getState().then((state) => {
     settings = state.settings;
     status = state.status;
     showError(folderError, state.folderError);
     showError(settingsError, state.settingsError);
+    showUpdate(state.updateReady);
     showAddresses(state.addresses);
     addLog(state.log);
     showSettings();

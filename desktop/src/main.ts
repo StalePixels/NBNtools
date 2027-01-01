@@ -4,7 +4,8 @@ import { addLogListener } from 'nbn-server';
 import { lanAddresses } from './core/addresses.ts';
 import { ServerController, checkFolder } from './core/controller.ts';
 import { formatLogLine } from './core/logline.ts';
-import { cleanSettings, loadSettings, saveSettings, type Settings } from './core/settings.ts';
+import { cleanSettings, loadSettings, saveSettings, setResume, takeResume, type Settings } from './core/settings.ts';
+import { installUpdate, startUpdates } from './updater.ts';
 
 const APP_NAME = 'NBN PersonalServer';
 const LOG_LINES = 1000;
@@ -19,6 +20,7 @@ let tray: Tray | undefined;
 let quitting = false;
 let settings: Settings;
 let settingsError: string | undefined;
+let updateReady = '';
 const controller = new ServerController();
 const logLines: string[] = [];
 
@@ -92,7 +94,7 @@ function createWindow(): void {
     const win = new BrowserWindow({
         title: APP_NAME,
         width: 680,
-        height: 760,
+        height: 800,
         minWidth: 480,
         minHeight: 520,
         icon: asset('icon.png'),
@@ -135,6 +137,7 @@ ipcMain.handle('getState', () => ({
     status: controller.status,
     addresses: lanAddresses(),
     log: logLines,
+    updateReady,
 }));
 
 ipcMain.handle('getAddresses', () => lanAddresses());
@@ -166,13 +169,28 @@ ipcMain.handle('setSettings', (_event, changes: unknown) => {
     return settings;
 });
 
-ipcMain.handle('start', () => controller.start({
+const startServer = () => controller.start({
     folder: settings.folder,
     port: settings.port,
     showDots: settings.showDots,
-}));
+});
+
+ipcMain.handle('start', startServer);
 
 ipcMain.handle('stop', () => controller.stop());
+
+ipcMain.handle('installUpdate', async () => {
+    if (updateReady === '') {
+        return;
+    }
+    // Set first, or a window that closes to the tray stops the quit.
+    quitting = true;
+    if (controller.status.running) {
+        setResume(app.getPath('userData'));
+    }
+    await controller.stop();
+    installUpdate();
+});
 
 if (!app.requestSingleInstanceLock()) {
     app.quit();
@@ -191,5 +209,12 @@ if (!app.requestSingleInstanceLock()) {
         settings = loadSettings(app.getPath('userData'));
         updateTray();
         createWindow();
+        if (takeResume(app.getPath('userData'))) {
+            void startServer();
+        }
+        startUpdates((version) => {
+            updateReady = version;
+            send('updateReady', version);
+        });
     });
 }

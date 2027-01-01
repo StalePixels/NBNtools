@@ -1,0 +1,111 @@
+// The Stale Pixels theme. The master copy is www/src/styles/stale-pixels.scss in
+// the StalePixels_www repo; this has the parts of it that the window uses. Rules
+// for the window's layout go in src/renderer/style.css, not in a theme.
+
+$spectrum-blue: #0000ff;
+$spectrum-red: #ff0000;
+$spectrum-magenta: #ff00ff;
+$spectrum-green: #00ff00;
+$spectrum-cyan: #00ffff;
+$spectrum-yellow: #ffff00;
+
+$paper: #c9c9c9;
+
+$blue: $spectrum-blue;
+$red: $spectrum-red;
+$pink: $spectrum-magenta;
+$yellow: $spectrum-yellow;
+$cyan: $spectrum-cyan;
+
+$enable-rounded: false;
+$headings-font-family: ZXSpectrum;
+$font-family-monospace: ZXSpectrum, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+$card-border-width: 2px;
+$card-border-color: var(--sp-line);
+$card-bg: var(--sp-box);
+$card-color: var(--sp-ink);
+
+@import "bootstrap/scss/bootstrap";
+
+:root {
+  --sp-box: #fff;
+  --sp-ink: #000;
+  --sp-line: #000;
+  --bs-body-bg: #{$paper};
+}
+
+[data-bs-theme="dark"] {
+  --sp-box: #0c0c0c;
+  --sp-ink: #fff;
+  --sp-line: #6b6b6b;
+  --bs-body-bg: #1c1c1c;
+  --bs-body-color: #fff;
+  --bs-body-color-rgb: 255, 255, 255;
+
+  .btn-primary {
+    --bs-btn-color: #000;
+    --bs-btn-bg: #{$spectrum-cyan};
+    --bs-btn-border-color: #{$spectrum-cyan};
+    --bs-btn-hover-color: #000;
+    --bs-btn-hover-bg: #fff;
+    --bs-btn-hover-border-color: #fff;
+    --bs-btn-active-color: #000;
+    --bs-btn-active-bg: #fff;
+    --bs-btn-active-border-color: #fff;
+    --bs-btn-disabled-color: #000;
+    --bs-btn-disabled-bg: #{$spectrum-cyan};
+    --bs-btn-disabled-border-color: #{$spectrum-cyan};
+  }
+
+  .form-check-input:checked {
+    border-color: #fff;
+  }
+}
+
+@font-face {
+  font-family: ZXSpectrum;
+  src: url("zx-spectrum.woff2") format("woff2");
+  font-display: block;
+}
+
+// The text boxes sit in the white cards, not on the grey paper.
+.form-control,
+.form-check-input {
+  --bs-body-bg: var(--sp-box);
+}
+
+$sp-bar-height: 2rem;
+$sp-stripe-width: 1rem;
+
+// 315deg measures from the bottom right corner. A stripe is this much narrower
+// across than along the bar.
+@function sp-stripe-at($n) {
+  @return $n * $sp-stripe-width * 0.7071;
+}
+
+.card-header {
+  min-height: $sp-bar-height;
+  padding-top: 0.5 * ($sp-bar-height - 1.5rem);
+  padding-bottom: 0.5 * ($sp-bar-height - 1.5rem);
+  padding-right: 5 * $sp-stripe-width + 0.5rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-family: ZXSpectrum;
+  color: #fff;
+  background: linear-gradient(
+    315deg,
+    #000 sp-stripe-at(1),
+    $spectrum-cyan sp-stripe-at(1) sp-stripe-at(2),
+    $spectrum-green sp-stripe-at(2) sp-stripe-at(3),
+    $spectrum-yellow sp-stripe-at(3) sp-stripe-at(4),
+    $spectrum-red sp-stripe-at(4) sp-stripe-at(5),
+    #000 sp-stripe-at(5)
+  );
+  border-bottom: 0;
+}
+
+.badge {
+  font-family: ZXSpectrum;
+  font-weight: normal;
+}
