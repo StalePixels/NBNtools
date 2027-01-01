@@ -109,7 +109,7 @@ npm run dist       # every package
 
 Every package builds on a Mac. The Windows files are not signed.
 
-`dist:mac` and `dist` sign the macOS app with the Developer ID Application identity in the keychain. Then Apple notarises it, which needs a network connection. The login for that is a `notarytool` keychain profile, `d3-code` unless `APPLE_KEYCHAIN_PROFILE` names another one. To make a profile, run `xcrun notarytool store-credentials`.
+`dist:mac` and `dist` sign the macOS app with the Developer ID Application identity in the keychain. Then Apple notarises it, which needs a network connection. The login for that is the `notarytool` keychain profile that `APPLE_KEYCHAIN_PROFILE` names, or the App Store Connect API key in `APPLE_API_KEY`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`. To make a profile, run `xcrun notarytool store-credentials`. Without a login, the app is signed but not notarised.
 
 The app reads its updates from `https://nbn.zx.immo/personalserver/`: `latest-mac.yml`, `latest.yml` for Windows and `latest-linux.yml`, which name the newest version and its files. The `dist` scripts make these files in `dist/`, and `sign-update.mjs` signs them with the private key in the PEM file that `NBN_UPDATE_KEY` names. The app downloads nothing without a valid signature (`src/core/updatesig.ts`). With no `NBN_UPDATE_KEY`, the packages work, but cannot go out as an update. macOS updates use the `.zip` file, not the `.dmg`. An update needs a higher `version` in `package.json`.
 

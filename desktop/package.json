@@ -19,10 +19,10 @@
     "build": "npm run server && npm run bundle",
     "typecheck": "npm run server && tsc -p tsconfig.json",
     "test": "npm run server && node --test 'test/*.test.ts'",
-    "dist:mac": "npm run build && APPLE_KEYCHAIN_PROFILE=${APPLE_KEYCHAIN_PROFILE:-d3-code} electron-builder --mac --publish never && node sign-update.mjs",
+    "dist:mac": "npm run build && electron-builder --mac --publish never && node sign-update.mjs",
     "dist:win": "npm run build && electron-builder --win --publish never && node sign-update.mjs",
     "dist:linux": "npm run build && electron-builder --linux --publish never && node sign-update.mjs",
-    "dist": "npm run build && APPLE_KEYCHAIN_PROFILE=${APPLE_KEYCHAIN_PROFILE:-d3-code} electron-builder --mac --win --linux --publish never && node sign-update.mjs"
+    "dist": "npm run build && electron-builder --mac --win --linux --publish never && node sign-update.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
