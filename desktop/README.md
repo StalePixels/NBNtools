@@ -122,3 +122,7 @@ The tests use Node's test runner and open no window. They cover the settings fil
 The window uses Bootstrap 5. Each folder in `src/themes/` is a theme, with a `theme.scss` that compiles to one stylesheet with Bootstrap in it. The window loads it from the link `theme-css`, and `<html>` has the theme in `data-theme`, its mode in `data-mode` and Bootstrap's colour mode in `data-bs-theme`, as on the SPUN website. `src/renderer/style.css` has the window's layout, which is the same in every theme.
 
 `assets/` holds the icons. The PNG files are drawn from the SVG files next to them, with `rsvg-convert`.
+
+## Licence
+
+GNU Affero General Public License, version 3: see [LICENSE](LICENSE).

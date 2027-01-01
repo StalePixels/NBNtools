@@ -116,3 +116,6 @@ To read bytes that are not a line, such as file data, call `session.receive(coun
 ## Contributors Note
 This server is mostly the same as the server used to run the main NBN CDN, but missing a bunch of the additional service integration from the `/src/cdn` folder. PersonalServer **pull requests** will be entertained, but only if they don't conflict with the main NBNServer functions since running NextBestNetwork is our primary concern regarding this software. We trust you understand.
 
+## Licence
+
+GNU Affero General Public License, version 3: see [LICENSE](LICENSE).

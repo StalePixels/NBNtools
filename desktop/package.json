@@ -8,7 +8,7 @@
   "main": "build/main.cjs",
   "desktopName": "nbn-personalserver.desktop",
   "repository": "https://github.com/StalePixels/NBNtools",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "author": "StalePixels",
   "engines": {
     "node": ">=24"
@@ -48,6 +48,7 @@
       "build/**/*",
       "!build/**/*.map",
       "assets/*.png",
+      "LICENSE",
       "package.json"
     ],
     "mac": {
