@@ -29,13 +29,26 @@
     "@types/semver": "^7.8.0",
     "bootstrap": "^5.3.9",
     "electron": "^45.8.3",
-    "electron-builder": "^26.18.0",
+    "electron-builder": "^26.18.1",
     "electron-updater": "^6.8.11",
     "esbuild": "^0.28.2",
     "js-yaml": "^4.3.3",
     "nbn-server": "file:../server",
     "sass": "^1.109.0",
     "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "minimatch@10": "^11.0.33",
+      "semver@~7.7.3": "^7.8.6",
+      "tar": "^8.2.1"
+    },
+    "@electron/universal": {
+      "minimatch@9": "^11.0.33"
+    },
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
   },
   "build": {
     "appId": "com.stalepixels.nbn-personalserver",
