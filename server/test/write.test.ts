@@ -233,3 +233,26 @@ void test('the base Server is read-only: MKDIR answers BadCommand_ERROR', async 
     assert.equal(await client.readText(18), 'BadCommand_ERROR\r\n');
     assert.ok(!fs.existsSync(path.join(root, 'sub')));
 });
+
+void test('DISCO lists the commands, and the session goes on', async (t) => {
+    const { client } = await setup(t);
+    const answer = '!\r\nGET DIR CD BLOCKSIZE QUIT DISCO PUT MKDIR\r\n';
+    client.command('DISCO');
+    assert.equal(await client.readText(answer.length), answer);
+    assert.equal(await putFile(client, 'a.txt', Buffer.from('x')), 'ok');
+});
+
+void test('DISCO leaves out PUT and MKDIR when the shared folder is read-only', async (t) => {
+    const { client, root } = await setup(t);
+    fs.chmodSync(root, 0o500);
+    const answer = '!\r\nGET DIR CD BLOCKSIZE QUIT DISCO\r\n';
+    client.command('DISCO');
+    assert.equal(await client.readText(answer.length), answer);
+});
+
+void test('the base Server has no DISCO: it answers BadCommand_ERROR and keeps the session', async (t) => {
+    const { client } = await setup(t, {}, { serverClass: Server });
+    client.command('DISCO');
+    assert.equal(await client.readText(18), 'BadCommand_ERROR\r\n');
+    assert.ok(!client.isClosed());
+});

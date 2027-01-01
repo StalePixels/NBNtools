@@ -68,6 +68,20 @@ Each answer is `!\r\n` or `<\r\n`, so a client can read it with `NBN_GetStatus()
 
 During a `PUT`, the data goes to a file named `.nbn-<id>.part` in the same folder. After the last block, the server renames it to `<name>`. When a session ends before that, the server deletes the `.part` file, and a file that already had that name keeps its contents. If the server itself stops during a `PUT`, the `.part` file can stay behind, and you can delete it.
 
+## Finding the commands of a server
+`DISCO` tells a client which commands it can use. PersonalServer answers `!\r\n`, then one line with the names, separated by spaces:
+
+```
+!
+GET DIR CD BLOCKSIZE QUIT DISCO PUT MKDIR
+```
+
+- Look for the names you need, and ignore the ones you do not know. The order can change, and later versions can add names.
+- `PUT` and `MKDIR` are in the line only when the server can write in the shared folder.
+- `BadCommand_ERROR` means that the server does not know `DISCO`. That is the answer of a `Server` without it, such as the CDN, and of PersonalServer before 2.1.0, which can write. So it does not mean that the server is read-only: try the command you need. This answer counts as one of the three unknown commands that end a session.
+
+A subclass that adds commands overrides `commands()` to add their names.
+
 ## Writing a server
 A server is a subclass of `Server`, started with `startServer(MyServer)`. `Server` is read-only. A subclass of `PersonalServer` gets `PUT` and `MKDIR`, so any client that can reach it can write. A server on the internet, such as the CDN, must extend `Server`.
 

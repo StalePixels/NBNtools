@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { TextEncoder } from 'node:util';
 import { log, logError } from './lib/Logger.js';
 import { isInsideRoot, MAX_FILE_SIZE, Server } from './lib/Server.js';
 import { closeWith, type Answer } from './lib/Session.js';
@@ -25,9 +26,24 @@ export class PersonalServer extends Server {
                 return this.receiveFile(params);
             case "MKDIR":
                 return this.makeDir(params.join(' '));
+            case "DISCO":
+                return { bytes: new TextEncoder().encode(`!\r\n${(await this.commands()).join(' ')}\r\n`) };
             default:
                 return super.command(cmd, params);
         }
+    }
+
+    // The commands a client can use here, for DISCO. PUT and MKDIR are in it only
+    //    when the server can write in the shared folder.
+    protected async commands(): Promise<string[]> {
+        const names = ['GET', 'DIR', 'CD', 'BLOCKSIZE', 'QUIT', 'DISCO'];
+        try {
+            await fs.promises.access(this.session.config.FILEPATH, fs.constants.W_OK);
+            names.push('PUT', 'MKDIR');
+        } catch {
+            // A read-only folder.
+        }
+        return names;
     }
 
     // Names that start with "/" count from the top of FILEPATH, as with CD.
