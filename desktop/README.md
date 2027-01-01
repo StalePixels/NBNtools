@@ -92,6 +92,10 @@ The app looks for a new version when it starts and once a day, and downloads it.
 
 On Linux, this works only for the AppImage file, and only when the app can write to the folder that holds it.
 
+### Nightly builds
+
+The [nightly folder](https://nbn.zx.immo/personalserver/nightly/) has builds of the newest work, made each night that something changed. They can have faults. A nightly build takes the place of the stable app, uses the same settings, and updates only to newer nightly builds. To go back, install the stable app again.
+
 ## For developers
 
 The app is an Electron app. It runs the PersonalServer from `../server` in its main process, through the library's `startServer()`. Node.js 24 is needed to build it.

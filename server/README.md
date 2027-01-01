@@ -36,7 +36,7 @@ services:
 
 The settings below work as `environment` lines. Keep `NBN_FILEPATH` as it is, `/share`. To use another port, change only the first number in `ports`.
 
-The image is for 64-bit Intel, AMD and ARM, such as a Raspberry Pi with a 64-bit system. It does not update itself: `docker compose pull && docker compose up -d` gets the newest version. To stay on one version, put its number in place of `latest`, such as `2.1.0`.
+The image is for 64-bit Intel, AMD and ARM, such as a Raspberry Pi with a 64-bit system. It does not update itself: `docker compose pull && docker compose up -d` gets the newest version. To stay on one version, put its number in place of `latest`, such as `2.1.0`. The tag `nightly` is the newest work, built each night that something changed.
 
 To build the image yourself, run `docker build -t nbn-personalserver .` in this folder.
 
