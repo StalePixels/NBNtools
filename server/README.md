@@ -64,9 +64,9 @@ Each answer is `!\r\n` or `<\r\n`, so a client can read it with `NBN_GetStatus()
 - End the `PUT` line with LF or CR LF, never LF CR. Every byte after the LF is file data, so a CR after it becomes the first byte of the file.
 - After the `!`, send the file in the same blocks as `GET`: full blocks of 4096 bytes, then one last block with the rest, which can be empty. Follow each block with its checksum, the sum of its bytes modulo 256.
 - The server answers each block with `!`, or with `<` when the checksum is wrong. After `<`, send the block again. When one block fails its checksum a fourth time, the server ends the session with `ExcessRetries_ERROR`.
-- The server closes the file before it sends the `!` for the last block.
+- The server closes and renames the file before it sends the `!` for the last block.
 
-Sessions that end during a `PUT` leave a partial file. When the `PUT` was an overwrite, the old file is already gone.
+During a `PUT`, the data goes to a file named `.nbn-<id>.part` in the same folder. After the last block, the server renames it to `<name>`. When a session ends before that, the server deletes the `.part` file, and a file that already had that name keeps its contents. If the server itself stops during a `PUT`, the `.part` file can stay behind, and you can delete it.
 
 ## Writing a server
 A server is a subclass of `Server`, started with `startServer(MyServer)`. `Server` is read-only. A subclass of `PersonalServer` gets `PUT` and `MKDIR`, so any client that can reach it can write. A server on the internet, such as the CDN, must extend `Server`.

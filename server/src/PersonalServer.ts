@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { log } from './lib/Logger.js';
+import { log, logError } from './lib/Logger.js';
 import { isInsideRoot, MAX_FILE_SIZE, Server } from './lib/Server.js';
 import { closeWith, type Answer } from './lib/Session.js';
 
@@ -15,6 +16,9 @@ function isPathError(err: unknown): boolean {
 // The PersonalServer is for one person on a home network, so clients can
 //    write too. PUT sends a file to the server, and MKDIR makes a folder.
 export class PersonalServer extends Server {
+    // The file a PUT writes to, and the file it becomes after the last block.
+    private upload?: { temp: string; target: string };
+
     public override async command(cmd: string, params: readonly string[]): Promise<Answer> {
         switch (cmd) {
             case "PUT":
@@ -72,8 +76,25 @@ export class PersonalServer extends Server {
         }
 
         let file: fs.promises.FileHandle;
+        let upload: { temp: string; target: string };
         try {
-            file = await fs.promises.open(absFile, 'w');
+            // A link stays a link: the file it points to is the one replaced.
+            const target = await fs.promises.realpath(absFile).catch(() => absFile);
+            const old = await fs.promises.stat(target).catch(() => undefined);
+            if (old !== undefined) {
+                if (!old.isFile()) {
+                    return { bytes: FAIL };
+                }
+                // A rename replaces read-only files too, so check first.
+                await fs.promises.access(target, fs.constants.W_OK);
+            }
+            // In the same folder, because a rename cannot cross disks.
+            upload = { temp: path.join(path.dirname(target), `.nbn-${randomUUID()}.part`), target };
+            file = await fs.promises.open(upload.temp, 'wx');
+            if (old !== undefined) {
+                // Some network and FAT disks have no modes to set.
+                await file.chmod(old.mode & 0o777).catch(() => undefined);
+            }
         } catch (err) {
             if (isPathError(err)) {
                 return { bytes: FAIL };
@@ -82,11 +103,13 @@ export class PersonalServer extends Server {
         }
         if (this.session.socket.destroyed) {
             await file.close();
+            await fs.promises.rm(upload.temp, { force: true });
             return { bytes: new Uint8Array() };
         }
         log(`RECEIVING ${absFile}, ${size} bytes`);
 
         this.fileHandle = file;
+        this.upload = upload;
         this.blockSize = this.preferredBlockSize;
         this.totalBlocks = Math.floor(size / this.blockSize);
         this.remainder = size % this.blockSize;
@@ -94,6 +117,21 @@ export class PersonalServer extends Server {
         this.retries = 0;
         this.receiveNextBlock();
         return { bytes: OK };
+    }
+
+    // A PUT that did not finish leaves no file behind.
+    public override closeFile(): void {
+        const file = this.fileHandle;
+        const upload = this.upload;
+        if (file === undefined || upload === undefined) {
+            super.closeFile();
+            return;
+        }
+        this.fileHandle = undefined;
+        this.upload = undefined;
+        file.close().catch(() => undefined)
+            .then(() => fs.promises.rm(upload.temp, { force: true }))
+            .catch((err: unknown) => logError(err));
     }
 
     protected receiveNextBlock(): void {
@@ -128,8 +166,16 @@ export class PersonalServer extends Server {
         this.retries = 0;
 
         if (this.block > this.totalBlocks) {
+            const upload = this.upload!;
             this.fileHandle = undefined;
-            await file.close();
+            this.upload = undefined;
+            try {
+                await file.close();
+                await fs.promises.rename(upload.temp, upload.target);
+            } catch (err) {
+                await fs.promises.rm(upload.temp, { force: true });
+                throw err;
+            }
             return { bytes: OK };
         }
         this.block++;

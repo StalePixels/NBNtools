@@ -191,9 +191,11 @@ export class Server {
 
         let listing: Uint8Array = new Uint8Array();
         for (const entry of page) {
-            const fileStat = await fs.promises.stat(absPath+entry);
-            const filesize = fileStat.size;
-            const filetype = fileStat.isDirectory() ? 0 : 1;
+            // A broken link, or a file the system does not let us look at, is
+            //    listed as an empty file. Leaving it out would upset the page counts.
+            const fileStat = await fs.promises.stat(absPath+entry).catch(() => undefined);
+            const filesize = fileStat?.size ?? 0;
+            const filetype = fileStat?.isDirectory() ? 0 : 1;
 
             // Current File Size                Uint32
             listing = concatTypedArrays(listing, [(filesize) & 255,

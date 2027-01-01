@@ -91,6 +91,59 @@ void test('PUT overwrites a file that exists', async (t) => {
     assert.equal(fs.readFileSync(path.join(root, 'a.txt'), 'latin1'), 'new');
 });
 
+// Waits for the server to delete the .part file, which it does after the session ends.
+async function onlyFiles(root: string, names: string[]): Promise<void> {
+    const deadline = Date.now() + 2000;
+    while (fs.readdirSync(root).length !== names.length && Date.now() < deadline) {
+        await new Promise((resolve) => setImmediate(resolve));
+    }
+    assert.deepEqual(fs.readdirSync(root).sort(), names);
+}
+
+void test('a PUT that stops early keeps the old file, and leaves no other file', async (t) => {
+    const { client, root } = await setup(t, { 'a.txt': 'old' });
+    client.write('PUT 5000 a.txt\r\n');
+    assert.equal(await client.readText(3), '!\r\n');
+    const block = Buffer.alloc(BLOCK_SIZE, 1);
+    client.write(Buffer.concat([block, Uint8Array.from([checksum(block)])]));
+    assert.equal(await client.readText(3), '!\r\n');
+    assert.equal(fs.readdirSync(root).length, 2);
+    client.destroy();
+    await onlyFiles(root, ['a.txt']);
+    assert.equal(fs.readFileSync(path.join(root, 'a.txt'), 'latin1'), 'old');
+});
+
+void test('a PUT that fails its checksums keeps the old file, and leaves no other file', async (t) => {
+    const { client, root } = await setup(t, { 'a.txt': 'old' });
+    client.write('PUT 5 a.txt\r\n');
+    assert.equal(await client.readText(3), '!\r\n');
+    for (let i = 0; i < 4; i++) {
+        client.write(Buffer.concat([Buffer.from('hello'), Uint8Array.from([0])]));
+    }
+    await client.readToClose();
+    await onlyFiles(root, ['a.txt']);
+    assert.equal(fs.readFileSync(path.join(root, 'a.txt'), 'latin1'), 'old');
+});
+
+void test('PUT over a link writes the file it points to, and keeps its mode', async (t) => {
+    const { client, root } = await setup(t, { 'a.txt': 'old' });
+    fs.chmodSync(path.join(root, 'a.txt'), 0o600);
+    fs.symlinkSync('a.txt', path.join(root, 'link'));
+    assert.equal(await putFile(client, 'link', Buffer.from('new')), 'ok');
+    assert.ok(fs.lstatSync(path.join(root, 'link')).isSymbolicLink());
+    assert.equal(fs.readFileSync(path.join(root, 'a.txt'), 'latin1'), 'new');
+    assert.equal(fs.statSync(path.join(root, 'a.txt')).mode & 0o777, 0o600);
+});
+
+void test('PUT does not replace a read-only file', async (t) => {
+    const { client, root } = await setup(t, { 'a.txt': 'old' });
+    fs.chmodSync(path.join(root, 'a.txt'), 0o400);
+    client.write('PUT 1 a.txt\r\n');
+    await client.readToClose();
+    await onlyFiles(root, ['a.txt']);
+    assert.equal(fs.readFileSync(path.join(root, 'a.txt'), 'latin1'), 'old');
+});
+
 void test('PUT of a name with spaces, in a sub folder', async (t) => {
     const { client, root } = await setup(t, { 'sub/': '' });
     assert.equal(await putFile(client, 'sub/a b.txt', Buffer.from('x')), 'ok');

@@ -70,6 +70,14 @@ void test('DIR splits a long folder into pages of 16', async (t) => {
     assert.deepEqual(all, Object.keys(files).sort());
 });
 
+void test('DIR lists a broken link as an empty file, and keeps the session', async (t) => {
+    const { client, root } = await setup(t, { 'a.txt': 'hello' });
+    fs.symlinkSync(path.join(root, 'nope'), path.join(root, 'broken'));
+    const { entries } = await getDir(client);
+    assert.deepEqual(entries.map(({ name, size }) => [name, size]), [['a.txt', 5], ['broken', 0]]);
+    assert.ok(!client.isClosed());
+});
+
 void test('DIR of a current folder that was removed ends the session with BadFile_ERROR', async (t) => {
     const { client, root } = await setup(t, { 'sub/': '' });
     assert.equal(await cd(client, 'sub'), '/sub/');
