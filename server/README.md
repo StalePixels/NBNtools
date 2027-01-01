@@ -23,7 +23,7 @@ The image runs PersonalServer with no window, for example on a home server. It n
 # compose.yaml
 services:
   personalserver:
-    image: ghcr.io/stalepixels/nbn-personalserver:latest
+    image: nbn.zx.immo/personalserver:latest
     restart: unless-stopped
     user: "1000:1000"
     ports:
@@ -35,6 +35,8 @@ services:
 `/srv/next` is the folder to share. Make it before the first start, or Docker makes it as root and the Next cannot write in it. `user` is the user and group that own the folder: `id -u` and `id -g` show yours. New files belong to that user, and so does each file that the Next replaces. When Samba shares the same folder, use the same user for both.
 
 The settings below work as `environment` lines. Keep `NBN_FILEPATH` as it is, `/share`. To use another port, change only the first number in `ports`.
+
+The image is for 64-bit Intel, AMD and ARM, such as a Raspberry Pi with a 64-bit system. It does not update itself: `docker compose pull && docker compose up -d` gets the newest version. To stay on one version, put its number in place of `latest`, such as `2.1.0`.
 
 To build the image yourself, run `docker build -t nbn-personalserver .` in this folder.
 
